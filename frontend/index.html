@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReFocused — gaze signal</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="card">
+    <header>
+      <h1>ReFocused</h1>
+      <p class="hint">camera-based attention signal</p>
+    </header>
+
+    <div id="verdict" class="verdict pending">
+      <span class="dot"></span>
+      <span class="label">connecting…</span>
+    </div>
+
+    <dl class="metrics" id="metrics" hidden>
+      <dt>yaw</dt><dd id="m-yaw">—</dd>
+      <dt>gaze</dt><dd id="m-gaze">—</dd>
+      <dt>ear</dt><dd id="m-ear">—</dd>
+    </dl>
+
+    <button id="toggle-cam" class="toggle">Show camera ▾</button>
+    <div id="cam-wrap" class="cam" hidden>
+      <img id="cam" alt="webcam preview">
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
