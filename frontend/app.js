@@ -6,7 +6,8 @@ const verdictEl = document.getElementById("verdict");
 const labelEl = verdictEl.querySelector(".label");
 const metricsEl = document.getElementById("metrics");
 const mYaw = document.getElementById("m-yaw");
-const mGaze = document.getElementById("m-gaze");
+const mGazeH = document.getElementById("m-gaze-h");
+const mGazeV = document.getElementById("m-gaze-v");
 const mEar = document.getElementById("m-ear");
 const toggleBtn = document.getElementById("toggle-cam");
 const camWrap = document.getElementById("cam-wrap");
@@ -16,6 +17,8 @@ const REASON_TEXT = {
   eyes_closed: "eyes closed",
   head_turned: "head turned",
   eyes_off_center: "eyes off-center",
+  eyes_up: "looking up",
+  eyes_down: "looking down",
 };
 
 function setClass(...classes) {
@@ -50,7 +53,8 @@ function setVerdict(state) {
   }
   metricsEl.hidden = false;
   mYaw.textContent = state.yaw?.toFixed?.(2) ?? "—";
-  mGaze.textContent = state.gaze_h?.toFixed?.(2) ?? "—";
+  mGazeH.textContent = state.gaze_h?.toFixed?.(2) ?? "—";
+  mGazeV.textContent = state.gaze_v?.toFixed?.(2) ?? "—";
   mEar.textContent = state.ear?.toFixed?.(2) ?? "—";
 }
 

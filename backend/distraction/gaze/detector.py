@@ -25,8 +25,9 @@ R_EYE_OUTER, R_EYE_INNER = 263, 362
 R_EYE_TOP, R_EYE_BOTTOM = 386, 374
 NOSE_TIP = 1
 
-YAW_THRESH = 0.13
-GAZE_THRESH = 0.18
+YAW_THRESH = 0.13       # roll-invariant: nose offset projected onto eye line
+GAZE_H_THRESH = 0.18    # horizontal iris drift from eye center
+GAZE_V_THRESH = 0.13    # vertical iris drift from eye-corner midline
 EAR_THRESH = 0.17
 
 
@@ -49,9 +50,15 @@ def analyze(lm, w, h):
     nose = _pt(lm, NOSE_TIP, w, h)
     leo = _pt(lm, L_EYE_OUTER, w, h)
     reo = _pt(lm, R_EYE_OUTER, w, h)
-    eye_mid_x = (leo[0] + reo[0]) / 2
-    eye_w = abs(leo[0] - reo[0]) + 1e-6
-    yaw = (nose[0] - eye_mid_x) / eye_w
+
+    # Build a roll-invariant face frame: yaw measured along the eye line,
+    # not along the screen's x-axis. Decouples head turn from head tilt.
+    eye_vec = reo - leo
+    eye_dist = float(np.linalg.norm(eye_vec)) + 1e-6
+    eye_unit = eye_vec / eye_dist
+    eye_mid = (leo + reo) / 2
+    nose_offset = nose - eye_mid
+    yaw = float(np.dot(nose_offset, eye_unit) / eye_dist)
 
     def gaze_h(iris, inner, outer):
         ix = _pt(lm, iris, w, h)[0]
@@ -60,8 +67,22 @@ def analyze(lm, w, h):
         lo, hi = min(a, b), max(a, b)
         return (ix - lo) / (hi - lo + 1e-6)
 
+    def gaze_v(iris, inner, outer):
+        """Iris y vs eye-corner midline, normalized by eye width.
+        Eye corners barely move when you look up/down (eyelids do), so they're
+        a stable reference: negative ⇒ iris above corners ⇒ looking up.
+        """
+        ip = _pt(lm, iris, w, h)
+        inner_pt = _pt(lm, inner, w, h)
+        outer_pt = _pt(lm, outer, w, h)
+        corner_mid_y = (inner_pt[1] + outer_pt[1]) / 2
+        eye_w = np.linalg.norm(outer_pt - inner_pt) + 1e-6
+        return (ip[1] - corner_mid_y) / eye_w
+
     gh = (gaze_h(L_IRIS, L_EYE_INNER, L_EYE_OUTER)
           + gaze_h(R_IRIS, R_EYE_INNER, R_EYE_OUTER)) / 2
+    gv = (gaze_v(L_IRIS, L_EYE_INNER, L_EYE_OUTER)
+          + gaze_v(R_IRIS, R_EYE_INNER, R_EYE_OUTER)) / 2
 
     def ear(top, bot, inner, outer):
         v = np.linalg.norm(_pt(lm, top, w, h) - _pt(lm, bot, w, h))
@@ -72,16 +93,19 @@ def analyze(lm, w, h):
                + ear(R_EYE_TOP, R_EYE_BOTTOM, R_EYE_INNER, R_EYE_OUTER)) / 2
 
     head_ok = abs(yaw) < YAW_THRESH
-    gaze_ok = abs(gh - 0.5) < GAZE_THRESH
+    gaze_h_ok = abs(gh - 0.5) < GAZE_H_THRESH
+    gaze_v_ok = abs(gv) < GAZE_V_THRESH
     eyes_open = eye_avg > EAR_THRESH
 
     return {
-        "looking": head_ok and gaze_ok and eyes_open,
+        "looking": head_ok and gaze_h_ok and gaze_v_ok and eyes_open,
         "head_ok": head_ok,
-        "gaze_ok": gaze_ok,
+        "gaze_h_ok": gaze_h_ok,
+        "gaze_v_ok": gaze_v_ok,
         "eyes_open": eyes_open,
-        "yaw": float(yaw),
+        "yaw": yaw,
         "gaze_h": float(gh),
+        "gaze_v": float(gv),
         "ear": float(eye_avg),
     }
 
@@ -94,9 +118,10 @@ def draw_overlay(frame, lm, info):
             label, color = "LOOKING AT SCREEN", (60, 200, 60)
         else:
             reasons = []
-            if not info["eyes_open"]: reasons.append("eyes closed")
-            if not info["head_ok"]:   reasons.append("head turned")
-            if not info["gaze_ok"]:   reasons.append("eyes off-center")
+            if not info["eyes_open"]:  reasons.append("eyes closed")
+            if not info["head_ok"]:    reasons.append("head turned")
+            if not info["gaze_h_ok"]:  reasons.append("eyes off-center")
+            if not info["gaze_v_ok"]:  reasons.append("looking up" if info["gaze_v"] < 0 else "looking down")
             label = "NOT LOOKING — " + ", ".join(reasons)
             color = (60, 60, 200)
     if lm is not None:

@@ -102,17 +102,20 @@ class GazeService:
             "face": True,
             "yaw": round(info["yaw"], 3),
             "gaze_h": round(info["gaze_h"], 3),
+            "gaze_v": round(info["gaze_v"], 3),
             "ear": round(info["ear"], 3),
             "head_ok": bool(info["head_ok"]),
-            "gaze_ok": bool(info["gaze_ok"]),
+            "gaze_h_ok": bool(info["gaze_h_ok"]),
+            "gaze_v_ok": bool(info["gaze_v_ok"]),
             "eyes_open": bool(info["eyes_open"]),
         }
         if info["looking"]:
             state["reason"] = "looking"
         else:
             reasons = []
-            if not info["eyes_open"]: reasons.append("eyes_closed")
-            if not info["head_ok"]:   reasons.append("head_turned")
-            if not info["gaze_ok"]:   reasons.append("eyes_off_center")
+            if not info["eyes_open"]:  reasons.append("eyes_closed")
+            if not info["head_ok"]:    reasons.append("head_turned")
+            if not info["gaze_h_ok"]:  reasons.append("eyes_off_center")
+            if not info["gaze_v_ok"]:  reasons.append("eyes_up" if info["gaze_v"] < 0 else "eyes_down")
             state["reason"] = "+".join(reasons)
         return state
