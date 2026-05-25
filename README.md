@@ -1,6 +1,17 @@
-# ReFocused
+# refocused-vision — Camera Gaze Module
 
-> We don't just prevent distraction — we **recover** you from it.
+> **Status: merged.** This directory is the original standalone prototype of
+> the **vision (gaze)** signal. It has been folded into the unified
+> ReFocused build at `../ReFocused/services/vision/` as a verbatim copy
+> (same MediaPipe model, same landmark indices, same thresholds, same
+> `analyze()` / `GazeService` code paths). See
+> `../ReFocused/structure.md` for the merged layout and
+> `../ReFocused/planning.md §2` for the move procedure.
+>
+> The merged build runs this code on port **8001** (was 5050) and the
+> orchestrator at port 8000 talks to it via `${VISION_URL}`. Algorithms
+> here are the source of truth; any future tweak should happen in this
+> repo first, then be copied into `services/vision/`.
 
 A privacy-first desktop assistant for **neurodivergent programmers** (ADHD focus) that detects when you drift from a coding task and helps you come back by summarizing what you were doing, what's left, and giving you the **smallest possible next step** to restart.
 
